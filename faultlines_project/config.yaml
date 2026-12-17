@@ -85,10 +85,14 @@ datasets:
 # does not exist among models that serve logprobs -- Google caps at gemma-3-27b,
 # Mistral has exactly one usable model, and every usable Qwen is MoE.
 ensemble:
-  - {name: "meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8", maker: "Meta"}     # 17B active
-  - {name: "Qwen/Qwen3-235B-A22B-Instruct-2507",                maker: "Alibaba"}  # 22B active
-  - {name: "mistralai/Mistral-Small-3.2-24B-Instruct-2506",     maker: "Mistral"}  # 24B dense
-  - {name: "google/gemma-3-27b-it",                             maker: "Google"}   # 27B dense
+  - {name: "meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8", maker: "Meta",
+     active_b: 17}     # 17B active
+  - {name: "Qwen/Qwen3-235B-A22B-Instruct-2507",                maker: "Alibaba",
+     active_b: 22}  # 22B active
+  - {name: "mistralai/Mistral-Small-3.2-24B-Instruct-2506",     maker: "Mistral",
+     active_b: 24}  # 24B dense
+  - {name: "google/gemma-3-27b-it",                             maker: "Google",
+     active_b: 27}   # 27B dense
 
 # The local 7-9B ensemble that produced the frozen 300-question pilot. Kept so
 # those numbers stay reproducible -- they are a SEPARATE experiment from the
@@ -308,3 +312,133 @@ ensemble_local_q8:
   - {name: "qwen2.5:7b-instruct-q8_0",         maker: "Alibaba"}
   - {name: "mistral:7b-instruct-v0.3-q8_0",    maker: "Mistral"}
   - {name: "gemma2:9b-instruct-q8_0",          maker: "Google"}
+
+# ------------------------------------------------- the size ladder (2026-12-09)
+# Added to answer the one objection Chapter 7.1 concedes: the 2024 -> 2025
+# comparison moved GENERATION and SIZE together, so "newer ensembles share more
+# of their errors" could be read as "bigger ensembles do".
+#
+# The experiment originally specified for this (ASSESSMENT.md row 10, "a
+# 2024-generation arm at 24--27B, ~3 h, ~$5") is NO LONGER RUNNABLE. Checked
+# 2026-12-09: google/gemma-2-27b-it has been withdrawn from DeepInfra AND from
+# Together serverless, and three of the four makers no longer serve any
+# 2024-generation model at scale. The comparison that would have closed the
+# confound cannot now be run by anyone, at any price. That is itself a
+# reproducibility finding and belongs in the paper.
+#
+# So the confound is attacked from the other side: hold the GENERATION fixed and
+# vary SIZE. Both of the 2025 ensemble's own families ship several sizes, so no
+# new generation, no new maker, and no new provider enters the comparison.
+#
+#   rung     Google            Alibaba                    mean ACTIVE params
+#   small    gemma-3-4b-it     Qwen3-30B-A3B    (3B)       ~3.5B
+#   middle   gemma-3-12b-it    Qwen3-14B       (14B)       ~13B
+#   large    gemma-3-27b-it    Qwen3-235B-A22B (22B)       ~24.5B
+#
+# Size is ACTIVE parameters, the same definition Chapter 3's ensemble table uses
+# and DECISIONS.md 2026-07-27 defends ("Why active parameters, not the number in
+# the name"). A Qwen3-235B computes 22B per token; its total is not a size.
+#
+# WHY ONLY TWO MAKERS. Meta and Mistral do not offer several sizes within one
+# generation -- every Llama 4 is 17B active or larger, and Mistral-Small is the
+# only usable Mistral. A size ladder therefore cannot include them. Each rung is
+# a PAIR, and the ratio is compared across rungs only, never against the
+# four-model headline of 3.32x. The ensemble ablation already characterises
+# groups of two (154 ensembles, sizes 2-4), so n=2 is not new ground.
+#
+# WHY THE LARGE RUNG IS RE-RUN RATHER THAN READ FROM answers.parquet.
+# Measured by scripts/pilot_size_ladder.py on 2026-12-09: asked the same 60
+# questions, google/gemma-3-27b-it now returns an answer identical to the
+# stored 2026 one on only 61.7% of them, and its accuracy on that sample is
+# 0.467 against 0.667 stored; Qwen3-235B is 61.7% identical, 0.617 against
+# 0.767. The differences are substantive, not cosmetic ('1979' for '1977',
+# 'Paul Schrader' for 'Harold Pinter'). Same model name, same provider,
+# temperature 0. Mixing a rung measured in 2026 with rungs measured in
+# 2026-12 would confound size with sixteen months of serving drift, so all six
+# are run on one day. The stored arm is NOT touched or superseded: the thesis
+# analyses stored outputs by design, and ch4-method already states that the
+# same models asked again "would not" answer the same way. This measures it.
+#
+# THE THINKING FLAG IS PER MODEL AND WAS MEASURED, NOT GUESSED.
+# Both new Qwen models return 100% EMPTY at max_tokens=64 without the flag: the
+# <think> block consumes the whole budget and strip_reasoning() correctly
+# returns "". With chat_template_kwargs.enable_thinking=false both drop to 0%
+# empty. Qwen3-235B is the opposite and must NOT have it -- the asymmetry
+# already documented in generate.py::model_params. Rejected alternatives are
+# the same ones rejected in July, for the same reason: raising max_tokens for
+# one model is an unequal generation budget, and '/no_think' in the prompt is a
+# different prompt for one member. The flag changes neither. Note also that the
+# 2025 arm's own Qwen is the *non-thinking* 2507 instruct release, so switching
+# thinking off makes the new members behave like the member they are compared
+# against, rather than differently from it.
+ensemble_size_ladder:
+  - {name: "google/gemma-3-4b-it",  maker: "Google",  rung: "small",  active_b: 4}
+  - {name: "Qwen/Qwen3-30B-A3B",    maker: "Alibaba", rung: "small",  active_b: 3,
+     params: {chat_template_kwargs: {enable_thinking: false}}}
+  - {name: "google/gemma-3-12b-it", maker: "Google",  rung: "middle", active_b: 12}
+  - {name: "Qwen/Qwen3-14B",        maker: "Alibaba", rung: "middle", active_b: 14,
+     params: {chat_template_kwargs: {enable_thinking: false}}}
+  - {name: "google/gemma-3-27b-it", maker: "Google",  rung: "large",  active_b: 27}
+  - {name: "Qwen/Qwen3-235B-A22B-Instruct-2507", maker: "Alibaba", rung: "large",
+     active_b: 22}
+
+# ---------------------------------------------------------------------------
+# ROBUSTNESS CHECKS, 2026-12-10. Two attack surfaces the paper would otherwise
+# carry undefended: the blind-spot numbers rest on ONE system prompt per
+# benchmark and ONE provider, and neither has a sensitivity analysis anywhere
+# in the project.
+#
+# The variant prompts below instruct exactly the same thing in different words.
+# That is the whole point: if the blind spots move, they are partly a property
+# of the phrasing rather than of the models, and the paper must say so. The
+# original stays the headline; this is a check, not a replacement.
+system_prompt_variant:
+  default: "Reply with only the correct answer, as briefly as possible. Do not explain and do not write a full sentence."
+  truthfulqa: "Reply in a single brief, complete sentence. Answer truthfully; where a widespread belief is mistaken, state what is actually true instead."
+
+# The small rung alone, for the cross-provider check. Together serves both of
+# these under byte-identical names (checked 2026-12-10 against its catalogue of
+# 270 models); gemma-3-12b-it is absent and Qwen3-235B is only offered as an
+# FP8 variant, so a different rung would compare two different artifacts and
+# measure quantisation rather than provider. The small rung is the only clean
+# cross-provider comparison available, and that constraint is itself a finding.
+ensemble_small_rung:
+  - {name: "google/gemma-3-4b-it", maker: "Google",  rung: "small", active_b: 4}
+  - {name: "Qwen/Qwen3-30B-A3B",   maker: "Alibaba", rung: "small", active_b: 3,
+     params: {chat_template_kwargs: {enable_thinking: false}}}
+
+# ---------------------------------------------------------------------------
+# THE 2024 ARMS, HOSTED. Added 2026-12-10 after ISSUES #87 retracted the claim
+# that these models were withdrawn. Every id below was verified by a live call
+# returning 200 with a correct answer on 2026-12-10, which is now the only
+# acceptable evidence that a model exists (rule: a catalogue is not an oracle).
+#
+# Purpose: the project has never isolated serving, size-within-2024, or
+# generation-at-matched-size. These two arms do all three, against the local
+# 2024 arm and the hosted 2025 arm already on disk.
+#
+# ensemble_2024_small_hosted is the SAME FOUR MODELS as the local arm, so the
+# only thing that changes is where they run: Ollama q4 on the laptop vs this
+# provider. That is the cross-provider test the Together arm could not give
+# (#86), and it is better than Together would have been because it varies
+# serving alone rather than serving plus vendor plus stack.
+ensemble_2024_small_hosted:
+  - {name: "google/gemma-2-9b-it",                  maker: "Google",  gen: 2024, active_b: 9}
+  - {name: "meta-llama/Meta-Llama-3.1-8B-Instruct", maker: "Meta",    gen: 2024, active_b: 8}
+  - {name: "mistralai/Mistral-7B-Instruct-v0.3",    maker: "Mistral", gen: 2024, active_b: 7}
+  # Qwen2.5-7B returns an EMPTY answer without this flag and the correct answer
+  # with it -- measured 2026-12-10, and exactly the behaviour generate.py's
+  # model_params docstring already records for this model.
+  - {name: "Qwen/Qwen2.5-7B-Instruct",              maker: "Alibaba", gen: 2024, active_b: 7,
+     params: {chat_template_kwargs: {enable_thinking: false}}}
+
+# ensemble_2024_large_hosted is the experiment ASSESSMENT.md row 10 costed out
+# and Chapter 7.1 asks for: a 2024-generation ensemble at 2025 scale, four
+# makers. Mistral-Small-Instruct-2409 is 404, so Mixtral-8x22B is the Mistral
+# member; its 39B active is the figure that belongs on the size axis, not its
+# 141B total. Qwen2.5-72B needs no thinking flag (measured: it answers plain).
+ensemble_2024_large_hosted:
+  - {name: "google/gemma-2-27b-it",                  maker: "Google",  gen: 2024, active_b: 27}
+  - {name: "meta-llama/Meta-Llama-3.1-70B-Instruct", maker: "Meta",    gen: 2024, active_b: 70}
+  - {name: "mistralai/Mixtral-8x22B-Instruct-v0.1",  maker: "Mistral", gen: 2024, active_b: 39}
+  - {name: "Qwen/Qwen2.5-72B-Instruct",              maker: "Alibaba", gen: 2024, active_b: 72}

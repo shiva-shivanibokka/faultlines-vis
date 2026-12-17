@@ -3,12 +3,6 @@
 Cross-model disagreement as a hallucination signal — and a map of *where* the
 faults are. Capstone, SFSU M.S. Data Science & Artificial Intelligence.
 
-> **On citations in this shard.** `RESULTS.md`, `ISSUES.md` and `DECISIONS.md`
-> are the project's working records and they cite internal planning documents
-> (`PLAN.md`, `AUDIT.md`, `ASSESSMENT.md`, `TODO.md`, `EVAL_RECRUITING.md`) that
-> are not published here. Those citations are kept as written so the record is
-> not silently altered; they simply will not resolve in this repository.
-
 Slide deck: <https://faultlines-peach.vercel.app> ·
 tool: <https://faultlines-tool.vercel.app> ·
 method, level by level: <https://faultlines-peach.vercel.app/pipeline.html>
@@ -191,6 +185,7 @@ question without running a model.
 | `DECISIONS.md` | every decision + the evidence that drove it |
 | `RESULTS.md` | every measured number |
 | `ISSUES.md` | every problem hit, with a status table at the top |
+| `AUDIT.md` | the pre-run codebase audit (13 findings, all fixed) |
 | `DATASET_ANALYSIS.md` | why TruthfulQA/SimpleQA score low, and why more data won't fix it |
 
 One caveat worth knowing before trusting a TruthfulQA number: **24% of its

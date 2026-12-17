@@ -943,6 +943,28 @@ def intervals_stats(rec: pd.DataFrame, loc: pd.DataFrame,
                           "lo": round(float(np.percentile(sb, 2.5)), 4),
                           "hi": round(float(np.percentile(sb, 97.5)), 4),
                           "test": "2,000 bootstrap, resampled within dataset"}
+
+    # 12b - the same ratio with the grader's own errors adjudicated out of
+    # BOTH sides. Every count above is the grader's, and a wrong answer key
+    # marks all four models wrong at once. Read from the artifacts that
+    # concordance_corrected.py writes, never recomputed here: the exporter
+    # derives, it does not analyse. Absent artifacts leave the block out
+    # rather than failing the export.
+    import json as _json
+    corr = {}
+    for judge, key in (("qwen", "in_ensemble"), ("outside2", "outside")):
+        f = path("processed", f"concordance_corrected_{judge}.json")
+        if f.exists():
+            d = _json.loads(f.read_text(encoding="utf-8"))
+            corr[key] = {**d["corrected"], "judge": judge,
+                         "artifact_rate_blind": d["blind_artifact_rate"],
+                         "artifact_rate_disagreeing":
+                             d["artifact_rate_disagreeing"]}
+    if corr:
+        corr["note"] = ("grader errors removed from the observed count and "
+                        "from each model's error rate; the interval resamples "
+                        "both the corpus and the adjudication sample")
+        out["concordance_corrected"] = corr
     return out
 
 

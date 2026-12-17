@@ -45,12 +45,18 @@ STAGES = [
      ["scripts/export_web.py"],
      "the corpus, the AUC, the blind-spot count and every panel figure, "
      "recomputed from records.parquet and baked into the three web pages"),
-    ("figures", "Check every figure in the thesis against those files",
+    ("figures", "Check every figure in the markdown chapters against those files",
      ["scripts/check_writeup.py"],
      "every figure in the chapters, checked against summary.json, plus two "
      "cross-artifact invariants. The count is printed by the script rather "
      "than named here -- naming it is how it goes stale. This is the stage "
      "that fails if a chapter has drifted from the data"),
+    ("tex", "Check every figure in the LaTeX thesis against those files",
+     ["scripts/check_thesis_tex.py"],
+     "the LaTeX in thesis/ is the document that gets sent and defended, and "
+     "until 2026-10-23 NOTHING checked it -- check_writeup.py reads the "
+     "markdown only. Same whole-number rule: a figure must appear as a figure, "
+     "not as a substring of a longer one"),
     ("scripts", "Parse-check every inline script in the tool and the pages",
      ["scripts/run_parse_check.py"],
      "the deck is prerendered so a syntax error there fails loudly; the TOOL "
@@ -78,6 +84,10 @@ PAID = [
      "local Ollama weights that config no longer points at"),
     ("adjudication", "950 + 823 LLM verdicts on the blind spots (2025 + 2024 arms)",
      "about $1 per arm; scripts/adjudicate_blind.py --arm {2024,2025}"),
+    ("adjudication-aw", "1,624 verdicts on a 406-question sample of the 9,869 "
+                        "all-wrong-but-DISAGREEING questions, per judge",
+     "about $2 per judge; scripts/adjudicate_allwrong_single.py "
+     "--judge {qwen,outside2}, then scripts/concordance_corrected.py"),
     ("hand labels", "430 + 115 human verdicts",
      "two people, and the second one closed the largest limitation in the "
      "thesis at kappa 0.970"),

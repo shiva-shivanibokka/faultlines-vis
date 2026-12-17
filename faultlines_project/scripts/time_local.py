@@ -10,7 +10,7 @@ Runs N real questions through each local model in turn, exactly as the real
 pass does -- one model at a time, same endpoint, same prompt, same max_tokens.
 The first call to each model pays the load-into-VRAM cost; that is reported
 separately, because in the real run it is paid once per model and amortised
-over 42,551 questions, not once per question.
+over every question asked, not once per question.
 
     python scripts/time_local.py            # 15 questions x 4 models
     python scripts/time_local.py --n 50
@@ -88,11 +88,16 @@ def main() -> int:
         print("\nno models responded -- is `ollama serve` running?")
         return 1
 
-    # The real pass is sequential: each model does all 42,551 questions, so the
-    # rate that matters is the HARMONIC total, not the sum of parallel rates.
-    per_model_secs = sum(1 / r[3] * 42_551 for r in rows)
-    print(f"\n  full pass, {len(rows)} models x 42,551 questions "
-          f"= {len(rows)*42_551:,} generations")
+    # The real pass is sequential: each model answers every question asked,
+    # so the rate that matters is the HARMONIC total, not the sum of
+    # parallel rates. ASKED, not analysed: a generation pass runs before
+    # deduplication and before ungradeable items are dropped. The constant
+    # here was 42,551 -- the pre-deduplication ANALYSED count, which was the
+    # wrong quantity for this estimate even before it went stale.
+    ASKED = 42_591
+    per_model_secs = sum(1 / r[3] * ASKED for r in rows)
+    print(f"\n  full pass, {len(rows)} models x {ASKED:,} questions "
+          f"= {len(rows)*ASKED:,} generations")
     print(f"  implied wall clock: {per_model_secs/3600:6.1f} h"
           f"   ({len(rows)*42_551/per_model_secs:.2f} gen/s overall)")
     print("\n  RESULTS.md:243 claims ~9 h (5.26 gen/s)")

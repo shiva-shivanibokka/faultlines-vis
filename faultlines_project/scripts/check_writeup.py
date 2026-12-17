@@ -914,6 +914,29 @@ NEAR_MISS_OK: dict[tuple[str, str, str], str] = {
     # ---- chapter 4 ----
     ("ch4-method.md", "300", "questions"):
         "the 300-question pilot; not TruthfulQA's n",
+    # ---- 2026-10-23: the paraphrase threshold-sensitivity table ----
+    ("ch4-method.md", "942", "3.3371"):
+        "blind spots remaining if every near-duplicate candidate at cosine "
+        ">= 0.90 were removed unread; not the 950 silent-consensus count",
+
+    # ---- 2026-10-23: closing the all-wrong-but-disagreeing hole ----
+    # Four new figures that each land one or two digits from an existing one.
+    # They are different quantities, and the anchors pin them to the sentences
+    # that introduce them.
+    ("ch5-results.md", "9,869", "other 9,869"):
+        "all-wrong questions on which the four answers DIFFER (10,819 - 950); "
+        "not TriviaQA's n of 9,962",
+    ("ch5-results.md", "9,869", "artifacts in the 9,869"):
+        "same population, named in the corrected-ratio table header; not "
+        "TriviaQA's n",
+    # (ch7-limitations.md, 8.32%) was exempted here against the 8.37% base
+    # rate. It stopped firing -- 8.37% is a checked needle in ch5-results.md,
+    # not in ch7 -- so the exemption was dead weight and the script said so.
+    # Pruned by the final review, 2026-10-29.
+    ("ch6-evaluation.md", "175", "vector panels, redraw"):
+        "mark count of the largest vector panel in the renderer benchmark; "
+        "not the 125 bound on genuine regressions",
+
     # ---- chapter 5 ----
     ("ch5-results.md", "507", "PopQA adds"):
         "PopQA duplicate rows removed (ISSUES #66); not the healed count",

@@ -64,8 +64,8 @@ def load(arm: str) -> pd.DataFrame:
     """
     ans, _ = ARMS[arm]
     df = pd.read_parquet(path("interim", ans),
-                         columns=["qid", "model", "answer", "confidence",
-                                  "correct", "gradeable"])
+                         columns=["qid", "dataset", "model", "answer",
+                                  "confidence", "correct", "gradeable"])
     if "gradeable" in df.columns:
         df = df[df["gradeable"]]
     df = df[~df["qid"].isin(duplicate_qids())]          # ISSUES #66
@@ -87,6 +87,12 @@ def wide(df: pd.DataFrame) -> tuple[pd.Index, dict]:
     keep = piv["answer"].dropna().index
     for f in piv:
         piv[f] = piv[f].loc[keep]
+    # ISSUES #68: the independence baseline is summed WITHIN dataset, never
+    # pooled, so each question's stratum has to travel with the pivot.
+    assert "dataset" in df.columns, "no dataset column: cannot stratify"
+    piv["dataset"] = (df.drop_duplicates("qid").set_index("qid")
+                        .dataset.reindex(keep))
+    assert piv["dataset"].notna().all(), "a question has no dataset"
     return keep, piv
 
 
@@ -178,7 +184,18 @@ def score_subset(models: tuple[str, ...], piv: dict,
     rates = wrong.mean(0)
     phis = [float(np.corrcoef(wrong[:, i], wrong[:, j])[0, 1])
             for i, j in itertools.combinations(range(k), 2)]
-    predicted = float(np.prod(rates))
+    # ISSUES #68.  The independence prediction is summed WITHIN dataset and
+    # never pooled.  The four benchmarks differ about six-fold in difficulty
+    # (TriviaQA ~8% all-wrong, PopQA ~45%), and a product of corpus-wide error
+    # rates charges that spread to co-failure: pooling alone manufactures an
+    # excess over independence even when every model fails on exactly the
+    # questions its own error rate implies.  run_size_ladder.py has stratified
+    # since #68; this path had not been, and the paper's two-model headline
+    # came from here.
+    ds = piv["dataset"].to_numpy()
+    expected = sum(int((ds == s).sum()) * float(np.prod(wrong[ds == s].mean(0)))
+                   for s in np.unique(ds))
+    predicted = expected / n
     observed = float(all_wrong.mean())
 
     ok = ~np.isnan(dis)
