@@ -3,8 +3,7 @@
 Cross-model disagreement as a hallucination signal — and a map of *where* that
 signal goes blind. M.S. capstone, SFSU Data Science & Artificial Intelligence.
 
-Slide deck: <https://faultlines-peach.vercel.app> ·
-tool: <https://faultlines-tool.vercel.app> ·
+Tool: <https://faultlines-tool.vercel.app> ·
 method, level by level: <https://faultlines-peach.vercel.app/pipeline.html>
 
 ## What this measures

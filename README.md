@@ -6,8 +6,7 @@ working — when they all agree, and all of them are wrong.**
 M.S. Data Science & Artificial Intelligence capstone · San Francisco State University · VI-Lab
 Shivani Bokka · advisor Dr. Shahrukh Humayoun
 
-**Live:** [slide deck](https://faultlines-peach.vercel.app) ·
-[the tool](https://faultlines-tool.vercel.app) ·
+**Live:** [the tool](https://faultlines-tool.vercel.app) ·
 [discovery walkthroughs](https://faultlines-peach.vercel.app/walkthroughs.html) ·
 [pipeline explainer](https://faultlines-peach.vercel.app/pipeline.html)
 
